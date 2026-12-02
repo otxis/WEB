@@ -7,6 +7,13 @@ const SUPABASE_URL = "https://euagegivizyfweymdiaa.supabase.co";
 const SUPABASE_ANON = "sb_publishable__O5ZZXX9L8Vp4JmAIT6vdQ_pUvVxaa5";
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
+function assertValidRecordId(id, label) {
+  if (id === null || id === undefined || String(id).trim() === '') {
+    throw new Error(`Identificador inválido para ${label}.`);
+  }
+  return String(id).trim();
+}
+
 /**
  * Obtiene los proyectos registrados, opcionalmente ordenados por código.
  * @param {boolean} [ordered=false]
@@ -28,6 +35,9 @@ async function dbFindAdminProject() {
  * @param {Object} payload
  */
 async function dbCreateProject(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return { data: null, error: new Error('Payload de proyecto inválido.') };
+  }
   return supabaseClient.from('projects').insert([payload]);
 }
 
@@ -37,7 +47,8 @@ async function dbCreateProject(payload) {
  * @param {Object} payload
  */
 async function dbUpdateProject(projectId, payload) {
-  return supabaseClient.from('projects').update(payload).eq('id', projectId);
+  const safeId = assertValidRecordId(projectId, 'proyecto');
+  return supabaseClient.from('projects').update(payload).eq('id', safeId);
 }
 
 /**
@@ -45,7 +56,8 @@ async function dbUpdateProject(projectId, payload) {
  * @param {string} projectId
  */
 async function dbDeleteProject(projectId) {
-  return supabaseClient.from('projects').delete().eq('id', projectId);
+  const safeId = assertValidRecordId(projectId, 'proyecto');
+  return supabaseClient.from('projects').delete().eq('id', safeId);
 }
 
 /**
@@ -53,23 +65,24 @@ async function dbDeleteProject(projectId) {
  * @param {string} projectId
  */
 async function dbFetchActiveProjectData(projectId) {
+  const safeId = assertValidRecordId(projectId, 'proyecto');
   const [reportsRes, auditsRes, docsRes] = await Promise.all([
     supabaseClient
       .from('daily_reports')
       .select(`*, report_images(*)`)
-      .eq('project_id', projectId)
+      .eq('project_id', safeId)
       .order('report_date', { ascending: false })
       .order('created_at', { ascending: false }),
     supabaseClient
       .from('project_audit_logs')
       .select('*')
-      .eq('project_id', projectId)
+      .eq('project_id', safeId)
       .in('action_type', ['nuevo_informe', 'nuevo_documento'])
       .order('log_date', { ascending: false }),
     supabaseClient
       .from('project_documents')
       .select('*')
-      .eq('project_id', projectId)
+      .eq('project_id', safeId)
       .order('uploaded_at', { ascending: false })
   ]);
 
@@ -82,7 +95,8 @@ async function dbFetchActiveProjectData(projectId) {
  * @param {Object} payload
  */
 async function dbUpdateDailyReport(reportId, payload) {
-  return supabaseClient.from('daily_reports').update(payload).eq('id', reportId);
+  const safeId = assertValidRecordId(reportId, 'informe');
+  return supabaseClient.from('daily_reports').update(payload).eq('id', safeId);
 }
 
 /**
@@ -90,6 +104,9 @@ async function dbUpdateDailyReport(reportId, payload) {
  * @param {Object} payload
  */
 async function dbCreateDailyReport(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return { data: null, error: new Error('Payload de informe inválido.') };
+  }
   return supabaseClient.from('daily_reports').insert([payload]).select().single();
 }
 
@@ -98,7 +115,8 @@ async function dbCreateDailyReport(payload) {
  * @param {string} reportId
  */
 async function dbDeleteDailyReport(reportId) {
-  return supabaseClient.from('daily_reports').delete().eq('id', reportId);
+  const safeId = assertValidRecordId(reportId, 'informe');
+  return supabaseClient.from('daily_reports').delete().eq('id', safeId);
 }
 
 /**
@@ -106,6 +124,7 @@ async function dbDeleteDailyReport(reportId) {
  * @param {Array<Object>} images
  */
 async function dbInsertReportImages(images) {
+  if (!Array.isArray(images) || images.length === 0) return { data: null, error: null };
   return supabaseClient.from('report_images').insert(images);
 }
 
@@ -114,6 +133,7 @@ async function dbInsertReportImages(images) {
  * @param {Array<string>} imageIds
  */
 async function dbDeleteReportImages(imageIds) {
+  if (!Array.isArray(imageIds) || imageIds.length === 0) return { data: null, error: null };
   return supabaseClient.from('report_images').delete().in('id', imageIds);
 }
 
@@ -122,6 +142,9 @@ async function dbDeleteReportImages(imageIds) {
  * @param {Object} payload
  */
 async function dbInsertAuditLog(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return { data: null, error: new Error('Payload de bitácora inválido.') };
+  }
   return supabaseClient.from('project_audit_logs').insert([payload]);
 }
 
@@ -131,7 +154,8 @@ async function dbInsertAuditLog(payload) {
  * @param {Object} payload
  */
 async function dbUpdateProjectDocument(docId, payload) {
-  return supabaseClient.from('project_documents').update(payload).eq('id', docId);
+  const safeId = assertValidRecordId(docId, 'documento');
+  return supabaseClient.from('project_documents').update(payload).eq('id', safeId);
 }
 
 /**
@@ -139,6 +163,9 @@ async function dbUpdateProjectDocument(docId, payload) {
  * @param {Object} payload
  */
 async function dbCreateProjectDocument(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return { data: null, error: new Error('Payload de documento inválido.') };
+  }
   return supabaseClient.from('project_documents').insert([payload]);
 }
 
@@ -147,7 +174,8 @@ async function dbCreateProjectDocument(payload) {
  * @param {string} docId
  */
 async function dbDeleteProjectDocument(docId) {
-  return supabaseClient.from('project_documents').delete().eq('id', docId);
+  const safeId = assertValidRecordId(docId, 'documento');
+  return supabaseClient.from('project_documents').delete().eq('id', safeId);
 }
 
 /**

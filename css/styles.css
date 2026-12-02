@@ -1885,3 +1885,125 @@ html[data-theme="dark"] .ios-switch-knob {
   .lightbox-nav-arrow.next { right: 8px; }
   .lightbox-caption { display: none; }
 }
+
+/* ==========================================================================
+   13. CUMPLIMIENTO LEGAL, HABEAS DATA (LEY 1581 DE 2012) Y FOOTER
+   ========================================================================== */
+.legal-consent-box {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--neu-inset-sm);
+}
+
+.legal-consent-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--text-body);
+}
+
+.legal-consent-check {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  margin-top: 2px;
+  accent-color: var(--brand-emerald);
+  cursor: pointer;
+}
+
+.legal-consent-text {
+  display: inline;
+  font-weight: 500;
+}
+
+.legal-link-btn {
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  margin: 0;
+  min-height: 28px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand-emerald);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.legal-link-btn:hover {
+  opacity: 0.85;
+}
+
+.legal-footer {
+  margin-top: 28px;
+  padding: 18px 22px;
+  border-radius: var(--radius-card);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.legal-footer-compact {
+  margin-top: 18px;
+  padding: 12px 8px 4px;
+  border-top: 1px solid var(--glass-border);
+  border-radius: 0;
+}
+
+.legal-copyright {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: var(--text-title);
+}
+
+.legal-attribution {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.legal-footer-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.legal-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-body);
+}
+
+.legal-modal-body code {
+  background: var(--neu-surface);
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .legal-link-btn {
+    min-height: 44px;
+    padding: 6px 4px;
+  }
+  .legal-consent-check {
+    width: 22px;
+    height: 22px;
+  }
+}

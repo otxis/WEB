@@ -12,7 +12,7 @@ const OFFICIAL_REPO_URL = "https://github.com/otxis/WEB";
 const OFFICIAL_PROD_URL = "https://otxis.github.io/WEB/";
 
 const ADMIN_CC_EMAILS = ["proyectos.ginabustillo@gmail.com", "Dynatic.solution@gmail.com"];
-const PERSIST_KEY = "diego_persistent_auth_v3";
+const LEGACY_PERSIST_KEY = "diego_persistent_auth_v3";
 const THEME_STORAGE_KEY = "diego_theme";
 
 // Festivos Oficiales de Colombia (2026-2027) para cálculo exacto de días hábiles en obra civil
@@ -256,13 +256,30 @@ function initSmartScrollInertia() {
 // SEGURIDAD NATIVA, SANITIZACIÓN Y CONTROL DE ENTRADAS
 // =========================================================================
 function escapeHtml(raw) {
-  if (!raw) return '';
+  if (raw === null || raw === undefined) return '';
   return String(raw)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/'/g, '&#39;')
+    .replace(/`/g, '&#96;')
+    .replace(/\//g, '&#x2F;');
+}
+
+function sanitizeSafeUrl(rawUrl, allowDataImage = true) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (/^https?:\/\//i.test(trimmed) || /^blob:/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (allowDataImage && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^data:application\/pdf;base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
 }
 
 function isHoneypotTriggered(id) {
@@ -407,36 +424,12 @@ function formatOrthography(text) {
 }
 
 // =========================================================================
-// PERSISTENCIA MULTIPLATAFORMA Y UNIFICACIÓN DE PERFIL / GESTIÓN RBAC
+// SEGURIDAD DE SESIÓN (SIN ALMACENAMIENTO DE CREDENCIALES EN STORAGE)
 // =========================================================================
-function savePersistentSession(userObj) {
+function purgeLegacyStoredCredentials() {
   try {
-    const payload = JSON.stringify({
-      user: userObj.user,
-      projectId: userObj.projectId || null,
-      email: userObj.email || '',
-      passVerifier: btoa(unescape(encodeURIComponent(userObj.pass || '1234'))),
-      ts: Date.now()
-    });
-    localStorage.setItem(PERSIST_KEY, payload);
-    sessionStorage.setItem(PERSIST_KEY, payload);
-  } catch (e) {}
-}
-
-function readPersistentSession() {
-  try {
-    const raw = localStorage.getItem(PERSIST_KEY) || sessionStorage.getItem(PERSIST_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (e) {
-    return null;
-  }
-}
-
-function clearPersistentSession() {
-  try {
-    localStorage.removeItem(PERSIST_KEY);
-    sessionStorage.removeItem(PERSIST_KEY);
+    localStorage.removeItem(LEGACY_PERSIST_KEY);
+    sessionStorage.removeItem(LEGACY_PERSIST_KEY);
   } catch (e) {}
 }
 
@@ -450,6 +443,10 @@ function handleUnifiedProfileClick() {
 
 function openSelfAccountModal() {
   populateSelfProfileForm(rawProjectsList);
+  const cb = document.getElementById('prof-habeas-consent');
+  if (cb) cb.checked = false;
+  const err = document.getElementById('prof-habeas-error');
+  if (err) err.textContent = '';
   document.getElementById('modal-self-profile').classList.add('open');
 }
 
@@ -544,51 +541,8 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 async function restorePersistentSessionOnBoot() {
-  const saved = readPersistentSession();
-  if (!saved || !saved.user) {
-    showLoginView();
-    return;
-  }
-
-  const { data: projects, error } = await dbFetchProjects();
-  if (error) {
-    activeUser = saved.user;
-    activeProjectId = saved.projectId;
-    enterAuthenticatedView();
-    return;
-  }
-
-  const list = projects || [];
-  const savedPassPlain = decodeURIComponent(escape(atob(saved.passVerifier || '')));
-
-  if (saved.user.toLowerCase() === 'admin') {
-    const adminRow = list.find(p => p.code.toLowerCase() === 'admin');
-    const currentAdminPass = adminRow ? (adminRow.password || '1234') : '1234';
-    if (savedPassPlain !== currentAdminPass) {
-      forceSessionInvalidation('La contraseña de Administrador cambió. Inicia sesión nuevamente.');
-      return;
-    }
-    activeUser = 'Admin';
-    activeProjectId = adminRow ? adminRow.id : null;
-    enterAuthenticatedView();
-    return;
-  }
-
-  const matched = list.find(p => p.id === saved.projectId || p.code.toLowerCase() === saved.user.toLowerCase());
-  if (!matched || (matched.password || '1234') !== savedPassPlain) {
-    forceSessionInvalidation('Tus credenciales fueron actualizadas. Inicia sesión nuevamente.');
-    return;
-  }
-
-  activeUser = matched.code;
-  activeProjectId = matched.id;
-  savePersistentSession({
-    user: activeUser,
-    projectId: activeProjectId,
-    email: matched.client_email || saved.email,
-    pass: matched.password || '1234'
-  });
-  enterAuthenticatedView();
+  purgeLegacyStoredCredentials();
+  showLoginView();
 }
 
 function showLoginView() {
@@ -622,6 +576,9 @@ async function handleLogin() {
   setFieldValidationState('login-user', 'login-user-error', '');
   setFieldValidationState('login-email', 'login-email-error', '');
   setFieldValidationState('login-pass', 'login-pass-error', '');
+  const loginConsentEl = document.getElementById('login-habeas-consent');
+  const loginConsentErr = document.getElementById('login-habeas-error');
+  if (loginConsentErr) loginConsentErr.textContent = '';
 
   let hasValidationError = false;
   if (!userRaw || userRaw.length > 50 || /\s/.test(userRaw)) {
@@ -634,6 +591,10 @@ async function handleLogin() {
   }
   if (!passRaw || passRaw.length > 64) {
     setFieldValidationState('login-pass', 'login-pass-error', 'Ingresa tu contraseña.');
+    hasValidationError = true;
+  }
+  if (loginConsentEl && !loginConsentEl.checked) {
+    if (loginConsentErr) loginConsentErr.textContent = 'Debes autorizar el tratamiento de datos personales (Ley 1581 de 2012) para continuar.';
     hasValidationError = true;
   }
   if (hasValidationError) return;
@@ -663,12 +624,6 @@ async function handleLogin() {
     resetLoginAttempts();
     activeUser = 'Admin';
     activeProjectId = adminRow ? adminRow.id : null;
-    savePersistentSession({
-      user: 'Admin',
-      projectId: activeProjectId,
-      email: ADMIN_CC_EMAILS[0],
-      pass: passRaw
-    });
     document.getElementById('login-pass').value = '';
     playPawLoader(() => {
       enterAuthenticatedView();
@@ -693,12 +648,6 @@ async function handleLogin() {
 
   activeUser = matchedAccount.code;
   activeProjectId = matchedAccount.id;
-  savePersistentSession({
-    user: activeUser,
-    projectId: activeProjectId,
-    email: emailRaw,
-    pass: passRaw
-  });
   document.getElementById('login-pass').value = '';
 
   playPawLoader(() => {
@@ -709,7 +658,7 @@ async function handleLogin() {
 function forceSessionInvalidation(reasonMsg) {
   activeUser = null;
   activeProjectId = null;
-  clearPersistentSession();
+  purgeLegacyStoredCredentials();
   showLoginView();
   if (reasonMsg) {
     setFieldValidationState('login-pass', 'login-pass-error', reasonMsg);
@@ -807,6 +756,9 @@ async function saveSelfProfile() {
   setFieldValidationState('prof-code', 'prof-code-error', '');
   setFieldValidationState('prof-email', 'prof-email-error', '');
   setFieldValidationState('prof-pass', 'prof-pass-error', '');
+  const profConsentEl = document.getElementById('prof-habeas-consent');
+  const profConsentErr = document.getElementById('prof-habeas-error');
+  if (profConsentErr) profConsentErr.textContent = '';
 
   let invalid = false;
   if (!newCode || newCode.length > 50) {
@@ -819,6 +771,10 @@ async function saveSelfProfile() {
   }
   if (!newPass || newPass.length < 4 || newPass.length > 64) {
     setFieldValidationState('prof-pass', 'prof-pass-error', 'Mínimo 4 caracteres.');
+    invalid = true;
+  }
+  if (profConsentEl && !profConsentEl.checked) {
+    if (profConsentErr) profConsentErr.textContent = 'Autoriza el tratamiento de tus datos personales (Ley 1581 de 2012) antes de guardar.';
     invalid = true;
   }
   if (invalid) return;
@@ -846,7 +802,6 @@ async function saveSelfProfile() {
         current_phase: 'Dirección'
       });
     }
-    savePersistentSession({ user: 'Admin', projectId: activeProjectId, email: newEmail, pass: newPass });
     btn.disabled = false;
     btn.textContent = 'Guardar Cambios';
     closeModal('modal-self-profile');
@@ -876,7 +831,6 @@ async function saveSelfProfile() {
   }
 
   activeUser = newCode;
-  savePersistentSession({ user: newCode, projectId: currentProject.id, email: newEmail, pass: newPass });
   document.getElementById('user-display-tag').textContent = newCode.toUpperCase();
   document.getElementById('sidebar-user-name').textContent = newCode.toUpperCase();
   closeModal('modal-self-profile');
@@ -1241,8 +1195,8 @@ function renderScheduleModule() {
   }).join('');
 
   track.innerHTML = `
-    <div class="celoxis-today-line" style="left: calc(220px + (100% - 220px) * ${todayPct / 100});">
-      <span class="celoxis-today-tag">HOY • ${todayLabelStr}</span>
+    <div class="celoxis-today-line" style="left: calc(220px + (100% - 220px) * ${Number(todayPct) / 100});">
+      <span class="celoxis-today-tag">HOY • ${escapeHtml(todayLabelStr)}</span>
     </div>
     ${rowsTimelineHtml}
   `;
@@ -1254,19 +1208,19 @@ function renderScheduleModule() {
       <tr>
         <td><strong>${escapeHtml(ms.codeId)}</strong></td>
         <td>${ms.isMilestone ? '◆ ' : ''}<strong>${escapeHtml(ms.task)}</strong></td>
-        <td>${ms.duration}d</td>
+        <td>${escapeHtml(String(Number(ms.duration || 0)))}d</td>
         <td>${escapeHtml(ms.startDate)} → ${escapeHtml(ms.endDate)}</td>
         <td><code>${escapeHtml(ms.predecessor)}</code></td>
         <td>${ms.isCritical ? '<span class="schedule-status-pill atrasado">Crítica (0d)</span>' : '<span style="font-size:11.5px; color:var(--text-muted);">Holgura libre</span>'}</td>
-        <td><strong>${ms.expectedPct.toFixed(1)}%</strong></td>
-        <td><span class="schedule-status-pill ${st.code}">${st.label}</span></td>
+        <td><strong>${escapeHtml(Number(ms.expectedPct || 0).toFixed(1))}%</strong></td>
+        <td><span class="schedule-status-pill ${escapeHtml(st.code)}">${escapeHtml(st.label)}</span></td>
         <td>
           <input
             type="range"
             min="0"
             max="100"
             step="5"
-            value="${ms.expectedPct}"
+            value="${escapeHtml(String(Number(ms.expectedPct || 0)))}"
             style="width:95px; accent-color:var(--brand-emerald); cursor:pointer;"
             aria-label="Ajustar avance de ${escapeHtml(ms.task)}"
             onchange="updateSingleMilestonePct('${escapeHtml(ms.uid)}', this.value)"
@@ -1378,14 +1332,14 @@ function renderReports(items) {
       ? escapeHtml(rep.day_label)
       : new Date(rep.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
-    const fechaUnicaLabel = `📅 ${fechaFormateada} • ${horaCreacion}`;
+    const fechaUnicaLabel = `📅 ${escapeHtml(fechaFormateada)} • ${escapeHtml(horaCreacion)}`;
     const categoriaLimpia = formatOrthography(rep.category || 'General');
     const tituloLimpio = formatOrthography(rep.title || '');
     const descLimpia = formatOrthography(rep.description || '');
 
     const yaVisto = Boolean(rep.client_seen_at);
     const vistoTexto = yaVisto
-      ? `✔ Visto confirmado el ${new Date(rep.client_seen_at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}`
+      ? `✔ Visto confirmado el ${escapeHtml(new Date(rep.client_seen_at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }))}`
       : 'Pendiente de confirmación de lectura';
 
     const disableSeenBtn = (activeUser !== 'Admin' && yaVisto) ? 'disabled' : '';
@@ -1402,9 +1356,12 @@ function renderReports(items) {
     if (imgs.length > 0) {
       const total = imgs.length;
       const badgeLabel = total === 1 ? '1 foto' : `+${total} fotos`;
-      const layer3 = imgs[2] ? `<div class="ios-stack-layer layer-3"><img src="${escapeHtml(imgs[2].image_url)}" loading="lazy" decoding="async" alt=""></div>` : '';
-      const layer2 = imgs[1] ? `<div class="ios-stack-layer layer-2"><img src="${escapeHtml(imgs[1].image_url)}" loading="lazy" decoding="async" alt=""></div>` : '';
-      const layer1 = `<div class="ios-stack-layer layer-1"><img src="${escapeHtml(imgs[0].image_url)}" loading="lazy" decoding="async" alt="Portada del álbum: ${tituloLimpio}"></div>`;
+      const safeImg2 = imgs[2] ? sanitizeSafeUrl(imgs[2].image_url) : '';
+      const safeImg1 = imgs[1] ? sanitizeSafeUrl(imgs[1].image_url) : '';
+      const safeImg0 = imgs[0] ? sanitizeSafeUrl(imgs[0].image_url) : '';
+      const layer3 = safeImg2 ? `<div class="ios-stack-layer layer-3"><img src="${escapeHtml(safeImg2)}" loading="lazy" decoding="async" alt=""></div>` : '';
+      const layer2 = safeImg1 ? `<div class="ios-stack-layer layer-2"><img src="${escapeHtml(safeImg1)}" loading="lazy" decoding="async" alt=""></div>` : '';
+      const layer1 = `<div class="ios-stack-layer layer-1"><img src="${escapeHtml(safeImg0)}" loading="lazy" decoding="async" alt="Portada del álbum: ${tituloLimpio}"></div>`;
 
       albumStackHtml = `
         <div class="ios-album-stack-wrapper">
@@ -1572,15 +1529,15 @@ function renderPreviews() {
   const wrap = document.getElementById('rep-img-previews');
   const existingHtml = existingReportImages.map(img => `
     <div class="preview-wrap" title="Imagen guardada">
-      <img src="${escapeHtml(img.url)}" alt="Previsualización existente">
+      <img src="${escapeHtml(sanitizeSafeUrl(img.url))}" alt="Previsualización existente">
       <button type="button" style="position:absolute;top:-6px;right:-6px;background:var(--status-danger);color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;font-weight:bold;" onclick="removeExistingImg('${escapeHtml(img.id)}')" aria-label="Eliminar foto existente">✕</button>
     </div>
   `).join('');
 
   const newHtml = uploadedImagesBase64.map((src, i) => `
     <div class="preview-wrap" title="Nueva imagen">
-      <img src="${escapeHtml(src)}" alt="Previsualización nueva">
-      <button type="button" style="position:absolute;top:-6px;right:-6px;background:var(--status-danger);color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;font-weight:bold;" onclick="removeImgPreview(${i})" aria-label="Descartar foto nueva">✕</button>
+      <img src="${escapeHtml(sanitizeSafeUrl(src))}" alt="Previsualización nueva">
+      <button type="button" style="position:absolute;top:-6px;right:-6px;background:var(--status-danger);color:#fff;border:none;border-radius:50%;width:22px;height:22px;cursor:pointer;font-weight:bold;" onclick="removeImgPreview(${Number(i)})" aria-label="Descartar foto nueva">✕</button>
     </div>
   `).join('');
 
@@ -1746,13 +1703,13 @@ function renderGalleryVaultByDate(reports) {
     return `
       <div class="vault-date-group breeze-card">
         <div class="vault-date-header">
-          <div class="vault-date-title">📅 ${group.label}</div>
-          <span class="vault-date-count">${group.images.length} ${group.images.length === 1 ? 'fotografía' : 'fotografías'}</span>
+          <div class="vault-date-title">📅 ${escapeHtml(group.label)}</div>
+          <span class="vault-date-count">${Number(group.images.length)} ${group.images.length === 1 ? 'fotografía' : 'fotografías'}</span>
         </div>
         <div class="photo-grid" style="margin-bottom:0;">
           ${group.images.map(item => `
-            <button type="button" class="photo-thumb-btn" onclick="openVaultLightbox(${item.globalIndex})" aria-label="Ampliar fotografía de ${escapeHtml(item.category)}">
-              <img src="${escapeHtml(item.url)}" loading="lazy" decoding="async" alt="${escapeHtml(item.category)}">
+            <button type="button" class="photo-thumb-btn" onclick="openVaultLightbox(${Number(item.globalIndex)})" aria-label="Ampliar fotografía de ${escapeHtml(item.category)}">
+              <img src="${escapeHtml(sanitizeSafeUrl(item.url))}" loading="lazy" decoding="async" alt="${escapeHtml(item.category)}">
               <span style="position:absolute; bottom:10px; left:10px; background:rgba(30,38,29,0.84); color:#fff; font-size:10.5px; font-weight:700; padding:4px 9px; border-radius:8px; pointer-events:none;">${escapeHtml(item.category)}</span>
             </button>
           `).join('')}
@@ -1777,11 +1734,12 @@ function renderAudit(entries) {
 
   list.innerHTML = entries.map(ent => {
     const badgeText = ent.action_type === 'nuevo_informe' ? '📋 INFORME PUBLICADO' : '📄 DOCUMENTO PUBLICADO';
+    const logDateText = new Date(ent.log_date).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
     return `
       <div class="audit-entry breeze-card">
         <div class="audit-meta">
-          <span><strong>${badgeText}</strong> • Por ${escapeHtml(ent.author_name)}</span>
-          <span>${new Date(ent.log_date).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+          <span><strong>${escapeHtml(badgeText)}</strong> • Por ${escapeHtml(ent.author_name)}</span>
+          <span>${escapeHtml(logDateText)}</span>
         </div>
         <div class="audit-title">${formatOrthography(ent.description)}</div>
       </div>
@@ -1791,9 +1749,10 @@ function renderAudit(entries) {
 
 // CENTRO DOCUMENTAL CON BLOB URL
 function pdfDataUrlToBlobUrl(fileUrl) {
-  if (!fileUrl) return '';
-  if (!fileUrl.startsWith('data:')) return fileUrl;
-  const parts = fileUrl.split(',');
+  const safe = sanitizeSafeUrl(fileUrl, false);
+  if (!safe) return '';
+  if (!safe.startsWith('data:')) return safe;
+  const parts = safe.split(',');
   const byteString = atob(parts[1]);
   const ab = new Uint8Array(byteString.length);
   for (let i = 0; i < byteString.length; i++) {
@@ -1869,10 +1828,10 @@ function renderDocuments(docs) {
         <td><strong>📄 ${formatOrthography(d.title)}</strong></td>
         <td><span class="tag-category">${escapeHtml((d.category || 'Plano').toUpperCase())}</span></td>
         <td>${escapeHtml(d.version)}</td>
-        <td>${new Date(d.uploaded_at).toLocaleDateString('es-ES')}</td>
+        <td>${escapeHtml(new Date(d.uploaded_at).toLocaleDateString('es-ES'))}</td>
         <td style="white-space:nowrap;">
           <button class="btn-neu btn-neu-primary" style="padding:6px 12px; min-height:38px; font-size:11.5px; margin-right:6px;" onclick="previewPdfDocument('${escapeHtml(d.id)}')">👁️ Vista Previa</button>
-          <button class="btn-neu" style="padding:6px 12px; min-height:38px; font-size:11.5px;" onclick="downloadPdfDocument('${escapeHtml(d.id)}', ${idx})">⬇ Descargar</button>
+          <button class="btn-neu" style="padding:6px 12px; min-height:38px; font-size:11.5px;" onclick="downloadPdfDocument('${escapeHtml(d.id)}', ${Number(idx)})">⬇ Descargar</button>
           ${adminBtns}
         </td>
       </tr>
@@ -2027,6 +1986,8 @@ function openUserModal(projectId = null) {
     document.getElementById('form-user-project').value = '';
     document.getElementById('form-user-address').value = '';
   }
+  const userCb = document.getElementById('user-habeas-consent');
+  if (userCb) userCb.checked = false;
   document.getElementById('modal-user').classList.add('open');
 }
 
@@ -2041,6 +2002,12 @@ async function saveUserAccount() {
   const client_name = cleanOrthographyRaw(document.getElementById('form-user-client').value.trim().slice(0, 120));
   const name = cleanOrthographyRaw(document.getElementById('form-user-project').value.trim().slice(0, 140));
   const address = cleanOrthographyRaw(document.getElementById('form-user-address').value.trim().slice(0, 180));
+
+  const userConsentEl = document.getElementById('user-habeas-consent');
+  if (userConsentEl && !userConsentEl.checked) {
+    alert('Confirma la autorización de tratamiento de datos personales (Ley 1581 de 2012) antes de guardar.');
+    return;
+  }
 
   if (!code || !client_name || !name || !isValidEmailFormat(client_email)) {
     alert('Completa todos los campos requeridos con un correo válido.');
@@ -2163,7 +2130,7 @@ function updateLightboxSlide() {
   if (!item) return;
 
   const img = document.getElementById('lightbox-img');
-  img.src = item.url;
+  img.src = sanitizeSafeUrl(item.url) || CAT_FALLBACK_URI;
   document.getElementById('lightbox-caption').textContent = item.caption || 'Evidencia Fotográfica';
   document.getElementById('lightbox-counter').textContent = `${lightboxCurrentIndex + 1} / ${lightboxGalleryList.length}`;
 
@@ -2195,9 +2162,9 @@ function renderLightboxThumbStrip() {
 
   strip.style.display = 'flex';
   strip.innerHTML = lightboxGalleryList.map((item, idx) => `
-    <button type="button" class="lightbox-thumb-item ${idx === lightboxCurrentIndex ? 'active-thumb' : ''}" onclick="selectLightboxSlide(${idx})" aria-label="Ir a foto ${idx + 1}">
-      <img src="${escapeHtml(item.url)}" loading="lazy" decoding="async" alt="">
-      <span class="thumb-num-badge">${idx + 1}</span>
+    <button type="button" class="lightbox-thumb-item ${idx === lightboxCurrentIndex ? 'active-thumb' : ''}" onclick="selectLightboxSlide(${Number(idx)})" aria-label="Ir a foto ${Number(idx) + 1}">
+      <img src="${escapeHtml(sanitizeSafeUrl(item.url))}" loading="lazy" decoding="async" alt="">
+      <span class="thumb-num-badge">${Number(idx) + 1}</span>
     </button>
   `).join('');
 }
@@ -2474,6 +2441,10 @@ function toggleSidebar() {
 function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('drawer-backdrop').classList.remove('open');
+}
+
+function openModal(id) {
+  document.getElementById(id)?.classList.add('open');
 }
 
 function closeModal(id) {

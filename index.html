@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; frame-src 'self' blob: data:; object-src 'self' blob: data:; connect-src 'self' https://euagegivizyfweymdiaa.supabase.co wss://euagegivizyfweymdiaa.supabase.co https://api.emailjs.com https://cdn.jsdelivr.net;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; frame-src 'self' blob: data:; object-src 'self' blob: data:; connect-src 'self' https://euagegivizyfweymdiaa.supabase.co wss://euagegivizyfweymdiaa.supabase.co https://api.emailjs.com https://cdn.jsdelivr.net;">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>DIEGO — Seguimiento de Obra Privada | B+ Arquitectura &amp; Dynatic</title>
 
@@ -139,8 +139,28 @@
         <span id="login-pass-error" class="field-error" role="alert" aria-live="polite"></span>
       </div>
 
+      <div class="legal-consent-box">
+        <label class="legal-consent-label" for="login-habeas-consent">
+          <input type="checkbox" id="login-habeas-consent" class="legal-consent-check" required aria-required="true" aria-describedby="login-habeas-error">
+          <span class="legal-consent-text">
+            Autorizo de forma previa, expresa e informada el tratamiento de mis datos personales por parte de <strong>B+ Arquitectura Estudio — Gina Bustillo</strong> conforme a la <strong>Ley 1581 de 2012</strong> (Habeas Data) y la
+            <button type="button" class="legal-link-btn" onclick="openModal('modal-privacy-policy')">Política de Tratamiento de Datos Personales</button>.
+          </span>
+        </label>
+        <span id="login-habeas-error" class="field-error" role="alert" aria-live="polite"></span>
+      </div>
+
       <button type="submit" id="btn-login-submit" class="btn-neu btn-neu-primary" style="width:100%; margin-top:6px;">Iniciar Sesión</button>
     </form>
+
+    <footer class="legal-footer legal-footer-compact" aria-label="Información legal y derechos de autor">
+      <p class="legal-copyright">© 2026 B+ Arquitectura Estudio — Gina Bustillo. Todos los derechos reservados.</p>
+      <div class="legal-footer-links">
+        <button type="button" class="legal-link-btn" onclick="openModal('modal-privacy-policy')">Política de Tratamiento de Datos</button>
+        <span aria-hidden="true">•</span>
+        <button type="button" class="legal-link-btn" onclick="openModal('modal-terms-use')">Términos de Uso</button>
+      </div>
+    </footer>
   </div>
 
   <!-- ========================================================================
@@ -482,6 +502,16 @@
         </div>
       </section>
 
+      <footer class="legal-footer breeze-card" aria-label="Pie de página legal">
+        <p class="legal-copyright">© 2026 B+ Arquitectura Estudio — Gina Bustillo. Todos los derechos reservados.</p>
+        <p class="legal-attribution">Desarrollo técnico: Dynatic Solutions SAS. Planos, fotografías y documentos pertenecen a sus respectivos propietarios.</p>
+        <div class="legal-footer-links">
+          <button type="button" class="legal-link-btn" onclick="openModal('modal-privacy-policy')">Política de Tratamiento de Datos Personales (Ley 1581 de 2012)</button>
+          <span aria-hidden="true">•</span>
+          <button type="button" class="legal-link-btn" onclick="openModal('modal-terms-use')">Términos de Uso y Licencias</button>
+        </div>
+      </footer>
+
     </main>
   </div>
 
@@ -595,6 +625,17 @@
             </button>
           </div>
           <span id="prof-pass-error" class="field-error" role="alert" aria-live="polite"></span>
+        </div>
+
+        <div class="legal-consent-box" style="margin-bottom:16px;">
+          <label class="legal-consent-label" for="prof-habeas-consent">
+            <input type="checkbox" id="prof-habeas-consent" class="legal-consent-check" required aria-required="true" aria-describedby="prof-habeas-error">
+            <span class="legal-consent-text">
+              Autorizo el tratamiento y actualización de mis datos personales bajo la <strong>Ley 1581 de 2012</strong> conforme a la
+              <button type="button" class="legal-link-btn" onclick="openModal('modal-privacy-policy')">Política de Tratamiento de Datos Personales</button>.
+            </span>
+          </label>
+          <span id="prof-habeas-error" class="field-error" role="alert" aria-live="polite"></span>
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px;">
@@ -792,6 +833,16 @@
         <input type="text" id="form-user-address" class="neu-input" maxlength="180">
       </div>
 
+      <div class="legal-consent-box" style="margin-bottom:16px;">
+        <label class="legal-consent-label" for="user-habeas-consent">
+          <input type="checkbox" id="user-habeas-consent" class="legal-consent-check" required aria-required="true">
+          <span class="legal-consent-text">
+            Confirmo que el titular autorizó el tratamiento de sus datos personales (<strong>Ley 1581 de 2012</strong>) según la
+            <button type="button" class="legal-link-btn" onclick="openModal('modal-privacy-policy')">Política de Tratamiento de Datos</button>.
+          </span>
+        </label>
+      </div>
+
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button class="btn-neu" onclick="closeModal('modal-user')">Cancelar</button>
         <button class="btn-neu btn-neu-primary" id="btn-submit-user" onclick="saveUserAccount()">Guardar Usuario</button>
@@ -859,8 +910,47 @@
     <div id="print-reports-body"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <!-- MODAL: POLÍTICA DE TRATAMIENTO DE DATOS PERSONALES (LEY 1581 DE 2012) -->
+  <div class="modal-overlay" id="modal-privacy-policy" role="dialog" aria-modal="true" aria-labelledby="modal-privacy-heading">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-privacy-heading">Política de Tratamiento de Datos Personales</h3>
+        <button class="modal-close" onclick="closeModal('modal-privacy-policy')" aria-label="Cerrar modal">✕</button>
+      </div>
+      <div class="legal-modal-body">
+        <p><strong>Responsable del Tratamiento:</strong> B+ Arquitectura Estudio — Gina Bustillo (soporte tecnológico: Dynatic Solutions SAS).</p>
+        <p><strong>Marco Legal (Colombia):</strong> En cumplimiento de la <strong>Ley Estatutaria 1581 de 2012</strong>, el Decreto 1377 de 2013 y normas concordantes sobre protección de datos personales (Habeas Data), informamos que los datos capturados (identificador de cuenta, nombre del cliente, correo electrónico, ubicación de obra y registros de bitácora) se tratan de forma privada y segura.</p>
+        <p><strong>Finalidades:</strong> (1) Gestionar el acceso privado al seguimiento de obra en DIEGO; (2) Emitir informes diarios, evidencia fotográfica, cronogramas y documentos técnicos del proyecto; (3) Enviar notificaciones operativas por correo electrónico asociadas a la obra.</p>
+        <p><strong>Derechos del Titular (ARCO):</strong> Usted puede conocer, actualizar, rectificar y solicitar la supresión de sus datos o revocar su autorización escribiendo a <strong>proyectos.ginabustillo@gmail.com</strong>.</p>
+        <p><strong>Almacenamiento y Seguridad:</strong> Las credenciales de acceso no se almacenan en <code>localStorage</code> ni <code>sessionStorage</code> del navegador.</p>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn-neu btn-neu-primary" onclick="closeModal('modal-privacy-policy')">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TÉRMINOS DE USO Y PROPIEDAD INTELECTUAL -->
+  <div class="modal-overlay" id="modal-terms-use" role="dialog" aria-modal="true" aria-labelledby="modal-terms-heading">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-terms-heading">Términos de Uso y Propiedad Intelectual</h3>
+        <button class="modal-close" onclick="closeModal('modal-terms-use')" aria-label="Cerrar modal">✕</button>
+      </div>
+      <div class="legal-modal-body">
+        <p><strong>Titularidad:</strong> © 2026 B+ Arquitectura Estudio — Gina Bustillo. Todos los derechos reservados sobre la marca, diseño de interfaz y contenidos institucionales de esta plataforma.</p>
+        <p><strong>Uso Autorizado:</strong> El acceso está restringido a clientes y personal autorizado de cada proyecto. Queda prohibida la reproducción, distribución o extracción automatizada no autorizada de informes, planos o fotografías.</p>
+        <p><strong>Propiedad de Activos del Proyecto:</strong> Los planos arquitectónicos, documentos PDF y fotografías subidas por los usuarios o el estudio pertenecen a sus respectivos propietarios y titulares de derechos.</p>
+        <p><strong>Atribuciones de Terceros:</strong> Este sitio utiliza <code>@supabase/supabase-js</code> (Licencia MIT), <code>SheetJS (xlsx)</code> (Licencia Apache-2.0) y las tipografías <code>Inter</code> y <code>Playfair Display</code> (SIL Open Font License 1.1).</p>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn-neu btn-neu-primary" onclick="closeModal('modal-terms-use')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" defer></script>
   <script src="./js/supabase-client.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
