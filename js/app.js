@@ -584,6 +584,7 @@ function saveEmailConfig() {
 window.addEventListener('DOMContentLoaded', () => {
   initThemePreference();
   initAtmosphericCanvas();
+  initGsapMotionSystem();
   playPawLoader();
   initSmartScrollInertia();
   checkBruteForceLockout();
@@ -592,6 +593,106 @@ window.addEventListener('DOMContentLoaded', () => {
   restorePersistentSessionOnBoot();
   setupRealtimeSubscriptions();
 });
+
+// =========================================================================
+// MOTOR DE ANIMACIONES GSAP + SCROLLTRIGGER (60 FPS, TRANSFORM & OPACITY)
+// =========================================================================
+let gsapMotionInitialized = false;
+let activeCardTriggers = [];
+
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function initGsapMotionSystem() {
+  if (gsapMotionInitialized || typeof gsap === 'undefined') return;
+  if (typeof ScrollTrigger !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
+  }
+  gsapMotionInitialized = true;
+}
+
+function getActiveScrollContainer() {
+  const viewport = document.getElementById('main-viewport');
+  if (viewport && window.innerWidth > 820) {
+    return viewport;
+  }
+  return window;
+}
+
+function animateProgressBar(barEl, targetPct) {
+  if (!barEl) return;
+  const clamped = Math.min(100, Math.max(0, Number(targetPct) || 0));
+  barEl.style.width = `${clamped}%`;
+
+  if (typeof gsap === 'undefined' || prefersReducedMotion() || clamped <= 0) {
+    if (typeof gsap !== 'undefined') gsap.set(barEl, { clearProps: 'transform' });
+    return;
+  }
+
+  gsap.killTweensOf(barEl);
+  gsap.fromTo(
+    barEl,
+    { scaleX: 0 },
+    {
+      scaleX: 1,
+      duration: 0.72,
+      ease: 'power3.out',
+      transformOrigin: 'left center',
+      clearProps: 'transform'
+    }
+  );
+}
+
+function animateStaggeredCards(selector) {
+  const cards = Array.from(document.querySelectorAll(selector));
+  if (cards.length === 0) return;
+
+  activeCardTriggers.forEach(t => t && typeof t.kill === 'function' && t.kill());
+  activeCardTriggers = [];
+
+  if (typeof gsap === 'undefined' || prefersReducedMotion()) {
+    cards.forEach(c => {
+      c.style.opacity = '';
+      c.style.transform = '';
+    });
+    return;
+  }
+
+  if (typeof ScrollTrigger !== 'undefined') {
+    gsap.set(cards, { opacity: 0, y: 18 });
+    activeCardTriggers = ScrollTrigger.batch(cards, {
+      scroller: getActiveScrollContainer(),
+      start: 'top 94%',
+      once: true,
+      onEnter: (batch) => {
+        gsap.to(batch, {
+          opacity: 1,
+          y: 0,
+          duration: 0.45,
+          stagger: 0.06,
+          ease: 'power3.out',
+          overwrite: true,
+          clearProps: 'transform,opacity'
+        });
+      }
+    });
+    ScrollTrigger.refresh();
+  } else {
+    gsap.fromTo(
+      cards,
+      { opacity: 0, y: 16 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.45,
+        stagger: 0.06,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity'
+      }
+    );
+  }
+}
 
 async function restorePersistentSessionOnBoot() {
   purgeLegacyStoredCredentials();
@@ -916,7 +1017,7 @@ function renderHeaderDashboard() {
 
   const actual = Number(currentProject.actual_progress || 0);
   document.getElementById('label-actual').textContent = `${actual.toFixed(1)}%`;
-  document.getElementById('bar-actual').style.width = `${Math.min(actual, 100)}%`;
+  animateProgressBar(document.getElementById('bar-actual'), actual);
 
   document.getElementById('dash-phase').textContent = cleanOrthographyRaw(currentProject.current_phase || 'En ejecución');
   document.getElementById('dash-milestone-date').textContent = currentProject.next_milestone_date
@@ -1200,7 +1301,7 @@ function renderScheduleModule() {
     ? `Venció hace ${Math.abs(upEval.workingDaysLeft)} día(s) hábiles en Colombia (${upcoming.endDate}) • ${upEval.label}`
     : `${upEval.workingDaysLeft} día(s) hábiles restantes en Colombia (Entrega: ${upcoming.endDate}) • ${upEval.label}`;
   nextPct.textContent = `${upcoming.expectedPct.toFixed(1)}%`;
-  nextBar.style.width = `${Math.min(100, upcoming.expectedPct)}%`;
+  animateProgressBar(nextBar, upcoming.expectedPct);
 
   // Tarjeta 2: Avance Total Ponderado por duración
   let weightedSum = 0;
@@ -1216,7 +1317,7 @@ function renderScheduleModule() {
   totalHeadline.textContent = `${weightedAvg.toFixed(1)}% Avance Global`;
   totalSummary.textContent = `${sorted.length} actividades (${critCount} en Ruta Crítica)`;
   totalPct.textContent = `${weightedAvg.toFixed(1)}%`;
-  totalBar.style.width = `${Math.min(100, weightedAvg)}%`;
+  animateProgressBar(totalBar, weightedAvg);
 
   // Renderizado del Diagrama Celoxis Timeline con Línea Vertical "HOY"
   const minTime = Math.min(...sorted.map(m => new Date(m.startDate + 'T00:00:00').getTime()));
@@ -1481,6 +1582,8 @@ function renderReports(items) {
       </article>
     `;
   }).join('');
+
+  animateStaggeredCards('#feed-timeline .report-card');
 }
 
 function openReportAlbumLightbox(reportId, startIndex = 0) {
@@ -2485,6 +2588,9 @@ function switchModule(mod) {
   }
   currentModule = mod;
   document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+  document.querySelectorAll('.mobile-bottom-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mod === mod);
+  });
   document.querySelectorAll('.module-section').forEach(sec => sec.classList.remove('active-module'));
 
   document.getElementById(`nav-item-${mod}`)?.classList.add('active');
@@ -2500,6 +2606,9 @@ function switchModule(mod) {
   }
 
   closeSidebar();
+  if (typeof ScrollTrigger !== 'undefined') {
+    ScrollTrigger.refresh();
+  }
 }
 
 function toggleSidebar() {
@@ -2513,11 +2622,46 @@ function closeSidebar() {
 }
 
 function openModal(id) {
-  document.getElementById(id)?.classList.add('open');
+  const overlay = document.getElementById(id);
+  if (!overlay) return;
+  overlay.classList.add('open');
+
+  if (typeof gsap === 'undefined' || prefersReducedMotion()) return;
+  const box = overlay.querySelector('.modal-box');
+  gsap.killTweensOf(box ? [overlay, box] : overlay);
+  gsap.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power2.out', clearProps: 'opacity' });
+  if (box) {
+    gsap.fromTo(
+      box,
+      { opacity: 0, y: 16, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.32, ease: 'power3.out', clearProps: 'transform,opacity' }
+    );
+  }
 }
 
 function closeModal(id) {
-  document.getElementById(id)?.classList.remove('open');
+  const overlay = document.getElementById(id);
+  if (!overlay) return;
+
+  if (typeof gsap === 'undefined' || prefersReducedMotion() || !overlay.classList.contains('open')) {
+    overlay.classList.remove('open');
+    return;
+  }
+
+  const box = overlay.querySelector('.modal-box');
+  gsap.killTweensOf(box ? [overlay, box] : overlay);
+  if (box) {
+    gsap.to(box, { opacity: 0, y: 10, scale: 0.98, duration: 0.18, ease: 'power2.in' });
+  }
+  gsap.to(overlay, {
+    opacity: 0,
+    duration: 0.18,
+    ease: 'power2.in',
+    onComplete: () => {
+      overlay.classList.remove('open');
+      gsap.set(box ? [overlay, box] : overlay, { clearProps: 'transform,opacity' });
+    }
+  });
 }
 
 window.addEventListener('keydown', (e) => {
@@ -2529,6 +2673,6 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeLightbox();
     closePdfPreview();
-    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+    document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id));
   }
 });

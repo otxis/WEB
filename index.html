@@ -80,7 +80,7 @@
           aria-describedby="login-user-help login-user-error"
           oninput="handleUserRoleInput(this.value)"
         >
-        <span id="login-user-help" class="field-help">Ingresa tu identificador asignado.</span>
+        <span id="login-user-help" class="field-help">Código de obra o usuario asignado.</span>
         <span id="login-user-error" class="field-error" role="alert" aria-live="polite"></span>
       </div>
 
@@ -101,7 +101,7 @@
           aria-invalid="false"
           aria-describedby="login-email-help login-email-error"
         >
-        <span id="login-email-help" class="field-help">Correo para notificaciones de informes y bitácora.</span>
+        <span id="login-email-help" class="field-help">Dirección donde recibirás los avisos de obra.</span>
         <span id="login-email-error" class="field-error" role="alert" aria-live="polite"></span>
       </div>
 
@@ -135,7 +135,7 @@
             </svg>
           </button>
         </div>
-        <span id="login-pass-help" class="field-help">Clave personal sincronizada en tiempo real.</span>
+        <span id="login-pass-help" class="field-help">Clave de acceso del proyecto.</span>
         <span id="login-pass-error" class="field-error" role="alert" aria-live="polite"></span>
       </div>
 
@@ -315,7 +315,7 @@
       <section class="module-section active-module" id="sec-feed" aria-label="Informes de Obra">
         <div class="feed-controls">
           <div class="search-group">
-            <input type="text" id="feed-search" class="neu-input" style="max-width:320px;" aria-label="Buscar informes por texto" maxlength="100" oninput="filterReports()">
+            <input type="text" id="feed-search" class="neu-input" style="max-width:320px;" placeholder="Buscar en informes..." aria-label="Buscar informes por texto" maxlength="100" oninput="filterReports()">
             <input type="date" id="feed-search-date" class="neu-input" style="width:auto;" aria-label="Filtrar informes por fecha" onchange="filterReports()">
             <button class="btn-neu" onclick="clearDateSearch()">Limpiar filtro</button>
           </div>
@@ -323,34 +323,34 @@
         </div>
 
         <div class="timeline" id="feed-timeline">
-          <div style="text-align:center; padding:30px; color:var(--text-muted);">Sincronizando informes...</div>
+          <div style="text-align:center; padding:30px; color:var(--text-muted);">Cargando informes de obra...</div>
         </div>
       </section>
 
       <!-- SECCIÓN 2: BAÚL DE GALERÍA (CUADRÍCULA EXPANDIDA POR FECHAS) -->
       <section class="module-section" id="sec-gallery" aria-label="Baúl de Galería">
-        <div style="margin-bottom:18px;">
-          <h3 style="font-size:18px; font-weight:800;">Baúl de Galería</h3>
-          <p style="font-size:13px; color:var(--text-muted);">Cuadrícula completa organizada por fecha de publicación. Toca cualquier fotografía para abrir el visor con navegación y zoom multitáctil.</p>
+        <div class="section-header-block">
+          <h3 class="section-heading">Baúl de Galería</h3>
+          <p class="section-lead">Fotografías agrupadas por fecha de visita. Pulsa cualquier imagen para abrir el visor con zoom.</p>
         </div>
         <div id="gallery-vault-container"></div>
       </section>
 
       <!-- SECCIÓN 3: BITÁCORA DE PUBLICACIONES -->
       <section class="module-section" id="sec-audit" aria-label="Bitácora de Publicaciones">
-        <div style="margin-bottom:18px;">
-          <h3 style="font-size:18px; font-weight:800;">Bitácora de Publicaciones</h3>
-          <p style="font-size:13px; color:var(--text-muted);">Registro cronológico automático de cada informe y documento oficial subido al proyecto.</p>
+        <div class="section-header-block">
+          <h3 class="section-heading">Bitácora de Publicaciones</h3>
+          <p class="section-lead">Registro cronológico de informes y documentos oficiales cargados al proyecto.</p>
         </div>
         <div class="audit-timeline" id="audit-list"></div>
       </section>
 
       <!-- SECCIÓN 4: CENTRO DOCUMENTAL -->
       <section class="module-section" id="sec-docs" aria-label="Centro Documental">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
+        <div class="section-header-row">
           <div>
-            <h3 style="font-size:18px; font-weight:800;">Centro Documental</h3>
-            <p style="font-size:13px; color:var(--text-muted);">Planos vigentes, licencias y actas en formato PDF con vista previa multipágina y descarga directa.</p>
+            <h3 class="section-heading">Centro Documental</h3>
+            <p class="section-lead">Planos vigentes, licencias y actas en PDF con vista previa y descarga directa.</p>
           </div>
           <button class="btn-neu btn-neu-primary" id="btn-add-doc" style="display:none;" onclick="openCreateDocModal()">+ Subir Archivo PDF</button>
         </div>
@@ -473,10 +473,10 @@
 
       <!-- SECCIÓN 6: PANEL INTEGRAL DE GESTIÓN DE USUARIOS Y OBRAS (ADMIN) -->
       <section class="module-section" id="sec-users" aria-label="Gestión de Usuarios y Obras">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
+        <div class="section-header-row">
           <div>
-            <h3 style="font-size:18px; font-weight:800;">Gestión de Usuarios y Obras (Admin)</h3>
-            <p style="font-size:13px; color:var(--text-muted);">Panel central de control: crea nuevos clientes/obras, edita contraseñas maestras, actualiza correos de notificación y audita accesos.</p>
+            <h3 class="section-heading">Gestión de Usuarios y Obras</h3>
+            <p class="section-lead">Administra clientes, obras, claves de acceso y correos de notificación.</p>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn-neu" onclick="openSelfAccountModal()">🌓 Accesibilidad y Mi Cuenta</button>
@@ -513,6 +513,39 @@
       </footer>
 
     </main>
+
+    <!-- NAVEGACIÓN INFERIOR ERGONÓMICA (MÓVIL <= 640px) -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Navegación rápida móvil">
+      <button type="button" class="mobile-bottom-nav-btn active" data-mod="feed" onclick="switchModule('feed')" aria-label="Informes de Obra">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9z"/>
+          <path d="M9 21V14h6v7"/>
+        </svg>
+        <span>Informes</span>
+      </button>
+      <button type="button" class="mobile-bottom-nav-btn" data-mod="gallery" onclick="switchModule('gallery')" aria-label="Baúl de Galería">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span>Galería</span>
+      </button>
+      <button type="button" class="mobile-bottom-nav-btn" data-mod="audit" onclick="switchModule('audit')" aria-label="Bitácora">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="2"/>
+          <line x1="8" y1="9" x2="16" y2="9"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="12" y2="17"/>
+        </svg>
+        <span>Bitácora</span>
+      </button>
+      <button type="button" class="mobile-bottom-nav-btn" data-mod="docs" onclick="switchModule('docs')" aria-label="Documentos">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <span>Docs</span>
+      </button>
+    </nav>
   </div>
 
   <!-- BANNER INFORMATIVO -->
@@ -941,7 +974,7 @@
         <p><strong>Titularidad:</strong> © 2026 B+ Arquitectura Estudio — Gina Bustillo. Todos los derechos reservados sobre la marca, diseño de interfaz y contenidos institucionales de esta plataforma.</p>
         <p><strong>Uso Autorizado:</strong> El acceso está restringido a clientes y personal autorizado de cada proyecto. Queda prohibida la reproducción, distribución o extracción automatizada no autorizada de informes, planos o fotografías.</p>
         <p><strong>Propiedad de Activos del Proyecto:</strong> Los planos arquitectónicos, documentos PDF y fotografías subidas por los usuarios o el estudio pertenecen a sus respectivos propietarios y titulares de derechos.</p>
-        <p><strong>Atribuciones de Terceros:</strong> Este sitio utiliza <code>@supabase/supabase-js</code> (Licencia MIT), <code>SheetJS (xlsx)</code> (Licencia Apache-2.0) y las tipografías <code>Inter</code> y <code>Playfair Display</code> (SIL Open Font License 1.1).</p>
+        <p><strong>Atribuciones de Terceros:</strong> Este sitio utiliza <code>@supabase/supabase-js</code> (Licencia MIT), <code>SheetJS (xlsx)</code> (Licencia Apache-2.0), <code>GSAP &amp; ScrollTrigger</code> (Standard GreenSock License) y las tipografías <code>Inter</code> y <code>Playfair Display</code> (SIL Open Font License 1.1).</p>
       </div>
       <div style="display:flex; justify-content:flex-end; margin-top:16px;">
         <button type="button" class="btn-neu btn-neu-primary" onclick="closeModal('modal-terms-use')">Cerrar</button>
@@ -951,6 +984,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" integrity="sha384-pEQB1h4Zmn9xhS6jotzltHSIQq6N0Oh3BXkCNOH5LKI81R2NRbb9efarAJYw9gTY" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" integrity="sha384-TgZ1GoXcDnrw/czNfaiSZSFV1zgIRv8aQOevBA8ppS4SkNONmzYfjARpXsDfdnUE" crossorigin="anonymous" defer></script>
   <script src="./js/supabase-client.js" defer></script>
   <script src="./js/app.js" defer></script>
 </body>
