@@ -13,6 +13,8 @@ const OFFICIAL_PROD_URL = "https://otxis.github.io/WEB/";
 
 const ADMIN_CC_EMAILS = ["proyectos.ginabustillo@gmail.com", "Dynatic.solution@gmail.com"];
 const LEGACY_PERSIST_KEY = "diego_persistent_auth_v3";
+const SESSION_STORAGE_KEY = "diego_session_v1";
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const THEME_STORAGE_KEY = "diego_theme";
 
 // Festivos Oficiales de Colombia (2026-2027) para cálculo exacto de días hábiles en obra civil
@@ -433,6 +435,57 @@ function purgeLegacyStoredCredentials() {
   } catch (e) {}
 }
 
+function saveSessionState({ projectId, role, email }) {
+  try {
+    const safeSession = {
+      projectId: projectId || null,
+      role: String(role || '').trim(),
+      email: String(email || '').trim(),
+      timestamp: Date.now()
+    };
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(safeSession));
+  } catch (e) {}
+}
+
+function getValidStoredSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    const role = typeof parsed.role === 'string' ? parsed.role.trim() : '';
+    const ts = Number(parsed.timestamp);
+    const age = Date.now() - ts;
+    if (!role || !Number.isFinite(ts) || age < 0 || age >= SESSION_TTL_MS) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    if (role.toLowerCase() !== 'admin' && !parsed.projectId) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    return {
+      projectId: parsed.projectId || null,
+      role,
+      email: typeof parsed.email === 'string' ? parsed.email.trim() : '',
+      timestamp: ts
+    };
+  } catch (e) {
+    try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (_) {}
+    return null;
+  }
+}
+
+function clearSessionState() {
+  purgeLegacyStoredCredentials();
+  try {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch (e) {}
+}
+
 function handleUnifiedProfileClick() {
   if (activeUser === 'Admin') {
     switchModule('users');
@@ -542,7 +595,14 @@ window.addEventListener('DOMContentLoaded', () => {
 
 async function restorePersistentSessionOnBoot() {
   purgeLegacyStoredCredentials();
-  showLoginView();
+  const savedSession = getValidStoredSession();
+  if (!savedSession) {
+    showLoginView();
+    return;
+  }
+  activeUser = savedSession.role.toLowerCase() === 'admin' ? 'Admin' : savedSession.role;
+  activeProjectId = savedSession.projectId || null;
+  await enterAuthenticatedView();
 }
 
 function showLoginView() {
@@ -624,6 +684,7 @@ async function handleLogin() {
     resetLoginAttempts();
     activeUser = 'Admin';
     activeProjectId = adminRow ? adminRow.id : null;
+    saveSessionState({ projectId: activeProjectId, role: 'Admin', email: '' });
     document.getElementById('login-pass').value = '';
     playPawLoader(() => {
       enterAuthenticatedView();
@@ -648,6 +709,11 @@ async function handleLogin() {
 
   activeUser = matchedAccount.code;
   activeProjectId = matchedAccount.id;
+  saveSessionState({
+    projectId: activeProjectId,
+    role: activeUser,
+    email: matchedAccount.client_email || emailRaw || ''
+  });
   document.getElementById('login-pass').value = '';
 
   playPawLoader(() => {
@@ -658,7 +724,7 @@ async function handleLogin() {
 function forceSessionInvalidation(reasonMsg) {
   activeUser = null;
   activeProjectId = null;
-  purgeLegacyStoredCredentials();
+  clearSessionState();
   showLoginView();
   if (reasonMsg) {
     setFieldValidationState('login-pass', 'login-pass-error', reasonMsg);
@@ -2336,15 +2402,18 @@ function handleImageUpload(files) {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const MAX_WIDTH = 1200;
+        const MAX_WIDTH = 1600;
         let w = img.width;
         let h = img.height;
-        if (w > MAX_WIDTH) { h *= MAX_WIDTH / w; w = MAX_WIDTH; }
+        if (w > MAX_WIDTH) {
+          h = Math.round(h * (MAX_WIDTH / w));
+          w = MAX_WIDTH;
+        }
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        uploadedImagesBase64.push(canvas.toDataURL('image/jpeg', 0.76));
+        uploadedImagesBase64.push(canvas.toDataURL('image/webp', 0.80));
         renderPreviews();
       };
       img.src = e.target.result;
